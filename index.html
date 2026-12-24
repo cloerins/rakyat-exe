@@ -643,10 +643,10 @@
 
           <div id="lobby-level-row" class="btn-row" style="margin: 10px 0;">
             <span style="font-size:9px; color:#facc15;">LEVEL:</span>
-            <button class="retro-btn dark lobby-lvl-btn gold" data-lvl="0" style="font-size:8px; padding:6px 10px;">1: HUTAN</button>
-            <button class="retro-btn dark lobby-lvl-btn" data-lvl="1" style="font-size:8px; padding:6px 10px;">2: JAKARTA</button>
-            <button class="retro-btn dark lobby-lvl-btn" data-lvl="2" style="font-size:8px; padding:6px 10px;">3: TAMBANG</button>
-            <button class="retro-btn dark lobby-lvl-btn" data-lvl="3" style="font-size:8px; padding:6px 10px;">4: LAUT</button>
+            <button class="retro-btn dark lobby-lvl-btn gold" data-lvl="0" style="font-size:8px; padding:6px 10px;">HUTAN</button>
+            <button class="retro-btn dark lobby-lvl-btn" data-lvl="1" style="font-size:8px; padding:6px 10px;">JAKARTA</button>
+            <button class="retro-btn dark lobby-lvl-btn" data-lvl="2" style="font-size:8px; padding:6px 10px;">TAMBANG</button>
+            <button class="retro-btn dark lobby-lvl-btn" data-lvl="3" style="font-size:8px; padding:6px 10px;">LAUT</button>
           </div>
 
           <div class="btn-row" style="margin-top: 12px;">
@@ -1122,11 +1122,11 @@
       {
         id: 0,
         name: 'HUTAN NUSANTARA',
-        subtitle: 'Kebun Sawit & Rimba Tropis (~3.7 Menit)',
+        subtitle: 'Kebun Sawit & Rimba Tropis (~7 Menit)',
         bossName: 'RAJA SAWIT',
         bossType: 'raja_sawit',
         mainEnemy: 'sawit',
-        bossWaveTime: 220,
+        bossWaveTime: 420,
         skyTop: '#1d4ed8',
         skyBot: '#60a5fa',
         accent: '#4ade80',
@@ -1140,11 +1140,11 @@
       {
         id: 1,
         name: 'JAKARTA CHAOS',
-        subtitle: 'Gedung Pencakar Langit & Macet (~4.1 Menit)',
+        subtitle: 'Gedung Pencakar Langit & Macet (~7 Menit)',
         bossName: 'BIG RAT',
         bossType: 'big_rat',
         mainEnemy: 'tikus',
-        bossWaveTime: 245,
+        bossWaveTime: 420,
         skyTop: '#312e81',
         skyBot: '#f97316',
         accent: '#fb923c',
@@ -1158,11 +1158,11 @@
       {
         id: 2,
         name: 'TAMBANG GELAP',
-        subtitle: 'Asap Industri & Lubang Tambang (~4.5 Menit)',
+        subtitle: 'Asap Industri & Lubang Tambang (~7 Menit)',
         bossName: 'INDUSTRIAL TITAN',
         bossType: 'industrial_titan',
         mainEnemy: 'polusi',
-        bossWaveTime: 270,
+        bossWaveTime: 420,
         skyTop: '#18181b',
         skyBot: '#9a3412',
         accent: '#f59e0b',
@@ -1176,11 +1176,11 @@
       {
         id: 3,
         name: 'LAUT NUSANTARA',
-        subtitle: 'Samudra Tropis & Kapal Industri (~5.0 Menit)',
+        subtitle: 'Samudra Tropis & Kapal Industri (~7 Menit)',
         bossName: 'THE PRESIDENT OF GREED',
         bossType: 'president_greed',
         mainEnemy: 'debt',
-        bossWaveTime: 300,
+        bossWaveTime: 420,
         skyTop: '#0284c7',
         skyBot: '#fef08a',
         accent: '#facc15',
@@ -1201,7 +1201,7 @@
         <div class="level-thumb" style="background: linear-gradient(180deg, ${lvl.skyTop}, ${lvl.skyBot});">
           <span style="background:rgba(0,0,0,0.6); padding:2px 5px; border-radius:3px; color:#facc15;">BOSS: ${lvl.bossName}</span>
         </div>
-        <div style="font-size:10px; color:${lvl.accent}; margin-bottom:4px;">LEVEL ${lvl.id + 1}: ${lvl.name}</div>
+        <div style="font-size:10px; color:${lvl.accent}; margin-bottom:4px;">${lvl.name}</div>
         <div style="font-family:'VT323',monospace; font-size:17px; color:#cbd5e1;">${lvl.subtitle}</div>
       `;
       card.addEventListener('click', () => {
@@ -1406,6 +1406,15 @@
     function drawEnemySprite(c, e, t) {
       c.save();
       c.translate(Math.round(e.x), Math.round(e.y));
+      if (e.isMiniBoss) {
+        c.scale(1.65, 1.65);
+        // Mini HP bar above elite enemy
+        const bw = 38;
+        c.fillStyle = '#0f172a';
+        c.fillRect(-bw / 2, -36, bw, 5);
+        c.fillStyle = '#fb923c';
+        c.fillRect(-bw / 2 + 1, -35, Math.max(0, (e.hp / e.maxHp) * (bw - 2)), 3);
+      }
       if (e.flash > 0) { c.fillStyle = '#ffffff'; c.fillRect(-e.w / 2, -e.h / 2, e.w, e.h); c.restore(); return; }
 
       if (e.type === 'sawit') {
@@ -1864,7 +1873,7 @@
         p.y = state.coop ? (i === 0 ? H * 0.36 : H * 0.64) : H * 0.5;
       });
 
-      state.banterText = `MISI ${idx + 1}: ${LEVELS[idx].name} — GAS POL! (${LEVELS[idx].bgmLabel})`;
+      state.banterText = `${LEVELS[idx].name} — GAS POL! (${LEVELS[idx].bgmLabel})`;
       state.banterTimer = 3.5;
       state.mode = 'PLAYING';
       showScreen(null);
@@ -1923,9 +1932,9 @@
 
     function triggerUltimate(p) {
       sfx.sfxUltimate();
-      state.ultimateTimer = 2.8;
+      state.ultimateTimer = 5.0;
       state.ultimateOwner = p.id;
-      p.invTimer = 3.0;
+      p.invTimer = 5.2;
       state.shake = 14;
       state.enemyBullets = [];
       addFloatText(W / 2 - 150, H / 2 - 60, 'MERAH PUTIH BEAM!!', '#fef08a', 24);
@@ -1963,7 +1972,7 @@
         state.enemies.push({
           type: t, isMiniBoss: true,
           x: W + 80 + idx * 55, y: ty, targetX: W - 155 - (idx === 1 ? 55 : 0),
-          w: 76, h: 76,
+          w: 88, h: 88,
           hp: miniHp, maxHp: miniHp,
           speed: 115, score: 450 * (state.levelIndex + 1),
           fireTimer: 0.9 + idx * 0.35, fireRate: Math.max(0.85, 1.35 - state.levelIndex * 0.12),
@@ -1977,8 +1986,8 @@
 
     function spawnBoss() {
       const lvl = LEVELS[state.levelIndex];
-      const hpTable = [2200, 2900, 3800, 5000];
-      const hpScale = state.coop ? 1.55 : 1.0;
+      const hpTable = [4000, 5200, 6800, 8800];
+      const hpScale = state.coop ? 1.6 : 1.0;
       state.boss = {
         type: lvl.bossType, name: lvl.bossName,
         x: W + 160, y: H / 2 - 20, targetX: W - 165,
@@ -2003,7 +2012,7 @@
         else if (roll < 0.56) type = 'radiasi'; // NEW: Paket Radiasi SubsidiGate
         else if (roll < 0.70) type = 'sebar';   // NEW: Paket Sebar Flash Sale
         else if (roll < 0.80) type = 'cod';
-        else if (roll < 0.88) type = 'bendera';
+        else if (roll < 0.825) type = 'bendera';
         else type = 'coin';
       }
       state.powerups.push({ type, x, y, vx: -85, seed: Math.random() * 20 });
@@ -2297,28 +2306,35 @@
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
           const pool = [lvl.mainEnemy, 'sawit', 'tikus', 'polusi', 'chicken', 'debt'];
-          if (progress < 0.35) {
-            state.spawnTimer = state.coop ? 0.82 : 1.08;
-            spawnEnemy(Math.random() < 0.6 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
-            if (Math.random() < 0.35) spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
-          } else if (progress < 0.72) {
-            state.spawnTimer = state.coop ? 0.62 : 0.82;
+          if (progress < 0.25) {
+            // Fase 1 (Mudah): pemanasan
+            state.spawnTimer = state.coop ? 1.15 : 1.45;
+            spawnEnemy(Math.random() < 0.75 ? lvl.mainEnemy : 'chicken');
+          } else if (progress < 0.55) {
+            // Fase 2 (Menengah): mulai padat
+            state.spawnTimer = state.coop ? 0.82 : 1.05;
+            spawnEnemy(Math.random() < 0.55 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
+            if (Math.random() < 0.45) spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
+          } else if (progress < 0.80) {
+            // Fase 3 (Sulit): formasi & variasi penuh
+            state.spawnTimer = state.coop ? 0.62 : 0.80;
             const r = Math.random();
-            if (r < 0.38) {
+            if (r < 0.35) {
               const baseY = 120 + Math.random() * 210;
               spawnEnemy('chicken', baseY);
               spawnEnemy('chicken', baseY + 46);
               spawnEnemy('chicken', baseY - 46);
             } else {
               spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
-              spawnEnemy(Math.random() < 0.65 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
+              spawnEnemy(Math.random() < 0.6 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
             }
           } else {
-            state.spawnTimer = state.coop ? 0.52 : 0.68;
+            // Fase 4 (Sangat Sulit): puncak sebelum 3 Elite Mini-Boss
+            state.spawnTimer = state.coop ? 0.48 : 0.64;
             const r = Math.random();
             spawnEnemy(pool[Math.floor(Math.random() * pool.length)], 80 + Math.random() * 140);
             spawnEnemy(pool[Math.floor(Math.random() * pool.length)], 260 + Math.random() * 170);
-            if (r < 0.45) {
+            if (r < 0.5) {
               spawnEnemy('chicken', 160 + Math.random() * 160);
             }
           }
@@ -2739,7 +2755,7 @@
         ctx.fillStyle = '#fdba74'; ctx.fillText(`BOMB:${p.specialAmmo}`, 250, 24);
         ctx.fillStyle = '#f8fafc'; ctx.fillText(`SKOR:${String(p.score).padStart(6, '0')}`, 360, 24);
         ctx.fillStyle = LEVELS[state.levelIndex].accent;
-        ctx.fillText(`LV${state.levelIndex + 1} ${LEVELS[state.levelIndex].name}`, 575, 24);
+        ctx.fillText(`${LEVELS[state.levelIndex].name}`, 575, 24);
 
         // Active Special Attack Package indicator
         if (p.radiasiTimer > 0) {
@@ -2765,7 +2781,7 @@
         ctx.fillStyle = '#f8fafc'; ctx.fillText(`${String(p2.score).padStart(5, '0')}`, 530, 22);
 
         ctx.fillStyle = LEVELS[state.levelIndex].accent;
-        ctx.fillText(`LV${state.levelIndex + 1} TIM:${String(getTeamScore()).padStart(6, '0')}`, 615, 22);
+        ctx.fillText(`TIM:${String(getTeamScore()).padStart(6, '0')}`, 615, 22);
       }
 
       // Level Progress Bar: START ───●─── BOSS
