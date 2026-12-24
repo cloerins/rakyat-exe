@@ -524,7 +524,7 @@
           <p style="margin: 8px 0;">Nusantara dalam bahaya! Organisasi serakah bernama <span style="color:#f87171;">THE GREEDY EMPIRE</span> ingin menguasai seluruh langit, hutan, kota, tambang, dan laut Indonesia.</p>
           <p style="margin: 8px 0;">Mereka mengerahkan pasukan absurd: <span style="color:#4ade80;">Sawit Monster</span>, <span style="color:#facc15;">Tikus Berdasi</span> pembawa koper uang, <span style="color:#c084fc;">Polusi Bot</span>, Ayam Mutan, dan Debt Collector terbang.</p>
           <p style="margin: 8px 0;">Saat harapan hampir padam, muncul para driver ojek online yang memodifikasi motor terbangnya: <span style="color:#22c55e;">GOJEK AIR</span> &amp; <span style="color:#f97316;">SHOPEE AIR</span>!</p>
-          <p style="margin: 8px 0; color:#fef08a;">Misi mereka sederhana: antar keadilan tanpa telat, biar bintang 5 dari seluruh rakyat Indonesia!</p>
+          <p style="margin: 8px 0; color:#fef08a;">Kini mereka dibekali <strong>PAKET RADIASI SUBSIDIGATE</strong> &amp; <strong>PAKET SEBAR FLASH SALE</strong> untuk menghancurkan antek keserakahan!</p>
         </div>
         <div class="btn-row">
           <button id="btn-story-play" class="retro-btn green">GAS SEKARANG</button>
@@ -583,7 +583,7 @@
       <div class="retro-box" style="width: 780px;">
         <h2 style="font-size: clamp(13px, 2vw, 19px); color: #facc15; margin: 0 0 6px 0;">PILIH MEDAN PERANG</h2>
         <div style="font-family:'VT323',monospace; font-size:19px; color:#cbd5e1;">
-          Tiap level berdurasi ~2.5 - 3.3 menit dengan gelombang musuh makin panas!
+          Tiap stage punya musik latar khas, cutscene dialog boss, dan gelombang makin panas!
         </div>
         <div id="level-grid" class="level-grid"></div>
         <div class="btn-row">
@@ -750,13 +750,13 @@
           fbMod = { ...appLib, ...authLib, ...fsLib };
         }
         const firebaseConfig = {
-  apiKey: "AIzaSyAq-B9eesQTydOTQeye9IC5by7egfKh7zw",
-  authDomain: "rakyat-exe.firebaseapp.com",
-  projectId: "rakyat-exe",
-  storageBucket: "rakyat-exe.firebasestorage.app",
-  messagingSenderId: "637178747405",
-  appId: "1:637178747405:web:879a5123ab58d76bc09344"
-};
+          apiKey: "AIzaSyAq-B9eesQTydOTQeye9IC5by7egfKh7zw",
+          authDomain: "rakyat-exe.firebaseapp.com",
+          projectId: "rakyat-exe",
+          storageBucket: "rakyat-exe.firebasestorage.app",
+          messagingSenderId: "637178747405",
+          appId: "1:637178747405:web:879a5123ab58d76bc09344"
+        };
 
         const app = fbMod.initializeApp(firebaseConfig);
         db = fbMod.getFirestore(app);
@@ -936,7 +936,7 @@
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     // =========================================================================
-    // PROCEDURAL WEB AUDIO ENGINE
+    // PROCEDURAL WEB AUDIO ENGINE (Stage-specific BGM + Rich SFX)
     // =========================================================================
     class SoundEngine {
       constructor() {
@@ -961,7 +961,9 @@
         topMuteBtn.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
         pauseMuteBtn.textContent = this.muted ? 'AUDIO: OFF' : 'AUDIO: ON';
         if (this.muted) this.stopMusic();
-        else if (state.mode === 'PLAYING') this.startMusic(state.boss ? 'boss' : 'normal');
+        else if (state.mode === 'PLAYING') {
+          this.startMusic(state.boss ? 'boss' : `stage_${state.levelIndex}`);
+        }
       }
       tone(freq, dur, type = 'square', vol = 0.08, slideTo = null) {
         if (this.muted || !this.ctx) return;
@@ -999,13 +1001,29 @@
       }
       sfxHit() { this.tone(190, 0.05, 'triangle', 0.055, 90); }
       sfxExplosion(big = false) {
-        this.noise(big ? 0.42 : 0.18, big ? 0.16 : 0.09);
-        this.tone(big ? 110 : 150, big ? 0.35 : 0.14, 'sawtooth', big ? 0.12 : 0.07, 32);
+        this.noise(big ? 0.52 : 0.22, big ? 0.19 : 0.11);
+        this.tone(big ? 110 : 150, big ? 0.42 : 0.16, 'sawtooth', big ? 0.14 : 0.08, 28);
+        if (big) {
+          setTimeout(() => this.noise(0.35, 0.13), 85);
+          setTimeout(() => this.tone(72, 0.3, 'triangle', 0.1, 24), 100);
+        }
       }
       sfxPickup() {
         this.tone(523.25, 0.08, 'square', 0.08);
         setTimeout(() => this.tone(659.25, 0.08, 'square', 0.08), 55);
         setTimeout(() => this.tone(783.99, 0.12, 'square', 0.09), 110);
+      }
+      sfxRadiasi() {
+        [330, 440, 660, 880, 1174].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.14, 'sawtooth', 0.07, f * 1.25), i * 50);
+        });
+        this.noise(0.38, 0.1);
+      }
+      sfxSebar() {
+        [440, 554, 659, 880].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.11, 'square', 0.07), i * 45);
+        });
+        this.tone(1046, 0.18, 'triangle', 0.08, 523);
       }
       sfxHurt() {
         this.noise(0.18, 0.12);
@@ -1023,28 +1041,72 @@
         [523, 659, 784, 1046, 784, 1046].forEach((n, i) => setTimeout(() => this.tone(n, 0.14, 'square', 0.1), i * 80));
         this.noise(0.6, 0.14);
       }
-      startMusic(mode = 'normal') {
+      sfxDialogBeep() {
+        this.tone(360 + Math.random() * 140, 0.04, 'square', 0.025);
+      }
+      startMusic(mode = 'stage_0') {
         if (this.muted) return;
         this.unlock();
         if (this.mode === mode && this.musicTimer) return;
         this.stopMusic();
         this.mode = mode;
         this.step = 0;
-        const normalMelody = [330, 0, 392, 440, 523, 0, 440, 392, 330, 0, 294, 330, 392, 0, 330, 0];
-        const normalBass   = [110, 110, 110, 110, 130, 130, 130, 130, 98, 98, 98, 98, 82, 82, 98, 110];
-        const bossMelody   = [220, 261, 220, 311, 220, 261, 330, 293, 207, 246, 207, 293, 207, 246, 311, 277];
-        const bossBass     = [82, 82, 82, 82, 98, 98, 98, 98, 73, 73, 73, 73, 82, 82, 92, 98];
-        const intervalMs = mode === 'boss' ? 128 : 165;
+
+        // Distinct chiptune theme for every stage + boss!
+        const tracks = {
+          stage_0: {
+            // Hutan Nusantara: upbeat jungle adventure (A minor / C major pentatonic feel)
+            interval: 165,
+            wave: 'square',
+            bassWave: 'triangle',
+            mel: [330, 0, 392, 440, 523, 0, 440, 392, 330, 0, 294, 330, 392, 0, 330, 0],
+            bas: [110, 110, 110, 110, 130, 130, 130, 130, 98, 98, 98, 98, 82, 82, 98, 110],
+          },
+          stage_1: {
+            // Jakarta Chaos: funky fast urban hustle
+            interval: 142,
+            wave: 'square',
+            bassWave: 'sawtooth',
+            mel: [392, 392, 0, 466, 523, 0, 466, 392, 349, 0, 392, 466, 587, 0, 523, 392],
+            bas: [98, 0, 98, 116, 130, 0, 116, 98, 87, 0, 98, 116, 146, 130, 116, 98],
+          },
+          stage_2: {
+            // Tambang Gelap: heavy gritty industrial groove
+            interval: 158,
+            wave: 'sawtooth',
+            bassWave: 'square',
+            mel: [220, 0, 261, 246, 220, 0, 196, 220, 293, 0, 261, 246, 220, 196, 164, 0],
+            bas: [73, 73, 0, 73, 65, 65, 0, 65, 82, 82, 73, 65, 55, 55, 65, 73],
+          },
+          stage_3: {
+            // Laut Nusantara: heroic bright final-stage march
+            interval: 148,
+            wave: 'square',
+            bassWave: 'triangle',
+            mel: [392, 0, 494, 587, 659, 0, 587, 494, 523, 587, 659, 784, 659, 587, 494, 0],
+            bas: [98, 98, 123, 123, 130, 130, 146, 146, 164, 164, 196, 146, 130, 123, 98, 98],
+          },
+          boss: {
+            // Boss theme: urgent intense confrontation
+            interval: 126,
+            wave: 'sawtooth',
+            bassWave: 'triangle',
+            mel: [220, 261, 220, 311, 220, 261, 330, 293, 207, 246, 207, 293, 207, 246, 311, 277],
+            bas: [82, 82, 82, 82, 98, 98, 98, 98, 73, 73, 73, 73, 82, 82, 92, 98],
+          },
+        };
+
+        const tr = tracks[mode] || tracks.stage_0;
         this.musicTimer = setInterval(() => {
           if (this.muted || !this.ctx || state.mode !== 'PLAYING') return;
           const idx = this.step % 16;
-          const mel = (mode === 'boss' ? bossMelody : normalMelody)[idx];
-          const bas = (mode === 'boss' ? bossBass : normalBass)[idx];
-          if (mel > 0) this.tone(mel, intervalMs / 1100, mode === 'boss' ? 'sawtooth' : 'square', 0.03);
-          if (bas > 0 && idx % 2 === 0) this.tone(bas, intervalMs / 750, 'triangle', 0.042);
-          if (idx % 4 === 0) this.noise(0.035, 0.025);
+          const mel = tr.mel[idx];
+          const bas = tr.bas[idx];
+          if (mel > 0) this.tone(mel, tr.interval / 1100, tr.wave, 0.028);
+          if (bas > 0 && idx % 2 === 0) this.tone(bas, tr.interval / 750, tr.bassWave, 0.04);
+          if (idx % 4 === 0) this.noise(0.035, 0.024);
           this.step++;
-        }, intervalMs);
+        }, tr.interval);
       }
       stopMusic() {
         if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
@@ -1054,7 +1116,7 @@
     const sfx = new SoundEngine();
 
     // =========================================================================
-    // LEVELS (~2.5 - 3.3 MINUTES EACH)
+    // LEVELS (~2.5 - 3.3 MINUTES EACH) + BOSS CUTSCENE DIALOGS
     // =========================================================================
     const LEVELS = [
       {
@@ -1068,7 +1130,12 @@
         skyTop: '#1d4ed8',
         skyBot: '#60a5fa',
         accent: '#4ade80',
-        banter: 'RAJA SAWIT: "Hutan ini mau kujadikan kebun sawit semua! Minggir!"'
+        bgmLabel: 'BGM: Rimba Nusantara',
+        cutscene: [
+          { speaker: 'RAJA SAWIT', side: 'boss', color: '#4ade80', text: 'Woi ojol! Hutan ini mau kujadikan kebun sawit semua. Putar balik!' },
+          { speaker: 'DRIVER OJOL', side: 'player', color: '#facc15', text: 'Gak bisa! Rakyat butuh oksigen, bukan asap dan janji manis!' },
+          { speaker: 'RAJA SAWIT', side: 'boss', color: '#4ade80', text: 'Oke, rasakan lemparan buah sawit super dari tahta kehutanan!' }
+        ]
       },
       {
         id: 1,
@@ -1081,7 +1148,12 @@
         skyTop: '#312e81',
         skyBot: '#f97316',
         accent: '#fb923c',
-        banter: 'BIG RAT: "Uang proyek udah aman di koper! Jangan ganggu!"'
+        bgmLabel: 'BGM: Funky Macet',
+        cutscene: [
+          { speaker: 'BIG RAT', side: 'boss', color: '#fb923c', text: 'Koper uang proyek udah aman! Jangan ganggu makan siang VIP!' },
+          { speaker: 'DRIVER OJOL', side: 'player', color: '#facc15', text: 'Jalanan macet gara-gara kalian! Saatnya tilang udara tanpa ampun!' },
+          { speaker: 'BIG RAT', side: 'boss', color: '#fb923c', text: 'Berani ya?! Terima hujan dokumen rahasia dan receh panas ini!' }
+        ]
       },
       {
         id: 2,
@@ -1094,7 +1166,12 @@
         skyTop: '#18181b',
         skyBot: '#9a3412',
         accent: '#f59e0b',
-        banter: 'INDUSTRIAL TITAN: "BEEP BOOP. Polusi maksimal aktif!"'
+        bgmLabel: 'BGM: Mesin Polusi',
+        cutscene: [
+          { speaker: 'INDUSTRIAL TITAN', side: 'boss', color: '#c084fc', text: 'BEEP BOOP. Polusi maksimal aktif! Langit biru tidak efisien.' },
+          { speaker: 'DRIVER OJOL', side: 'player', color: '#facc15', text: 'Knalpot motor kami aja lulus uji emisi! Lo mah pabrik berjalan!' },
+          { speaker: 'INDUSTRIAL TITAN', side: 'boss', color: '#c084fc', text: 'TARGET TERKUNCI. Mengaktifkan meriam asap beracun!' }
+        ]
       },
       {
         id: 3,
@@ -1107,7 +1184,12 @@
         skyTop: '#0284c7',
         skyBot: '#fef08a',
         accent: '#facc15',
-        banter: 'PRESIDENT OF GREED: "Langit, laut, semua milikku! Hahaha!"'
+        bgmLabel: 'BGM: Samudra Terakhir',
+        cutscene: [
+          { speaker: 'PRESIDENT OF GREED', side: 'boss', color: '#facc15', text: 'Hahaha! Langit, hutan, dan laut ini semua sudah kubeli!' },
+          { speaker: 'DRIVER OJOL', side: 'player', color: '#4ade80', text: 'Enak aja! Langit bukan milik kalian. Ini milik rakyat Indonesia!' },
+          { speaker: 'PRESIDENT OF GREED', side: 'boss', color: '#ef4444', text: 'Sombong sekali! Habisi mereka dan batalkan bintang limanya!' }
+        ]
       }
     ];
 
@@ -1158,6 +1240,12 @@
       spawnTimer: 0,
       bossSpawned: false,
       bossWarningTimer: 0,
+      // Boss cutscene dialog state
+      cutsceneActive: false,
+      cutsceneLines: [],
+      cutsceneIdx: 0,
+      cutsceneTimer: 0,
+      cutsceneBeepTimer: 0,
       banterText: '',
       banterTimer: 0,
       ultimateTimer: 0,
@@ -1186,6 +1274,12 @@
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
       if (e.code in keys) keys[e.code] = true;
+
+      // Skip cutscene quickly on Space/Enter
+      if (state.mode === 'PLAYING' && state.cutsceneActive && (e.code === 'Space' || e.code === 'Enter')) {
+        advanceCutscene();
+        return;
+      }
 
       if (state.mode === 'PLAYING') {
         if (state.online) {
@@ -1240,6 +1334,7 @@
     tbtnFire.addEventListener('mouseup', () => { keys.tFire = false; });
     document.getElementById('tbtn-special').addEventListener('click', () => {
       if (state.mode !== 'PLAYING') return;
+      if (state.cutsceneActive) { advanceCutscene(); return; }
       if (state.online && state.onlineRole === 'guest' && state.players[1]) {
         state.guestSpecialSeq++;
         triggerSpecial(state.players[1]);
@@ -1438,7 +1533,10 @@
     function drawPowerupSprite(c, p, t) {
       c.save();
       c.translate(Math.round(p.x), Math.round(p.y + Math.sin(t * 6 + p.seed) * 4));
-      c.fillStyle = 'rgba(250, 204, 21, 0.32)';
+      let aura = 'rgba(250, 204, 21, 0.32)';
+      if (p.type === 'radiasi') aura = 'rgba(132, 204, 22, 0.5)';
+      else if (p.type === 'sebar') aura = 'rgba(56, 189, 248, 0.48)';
+      c.fillStyle = aura;
       c.beginPath();
       c.arc(0, 0, 20 + Math.sin(t * 10) * 3, 0, Math.PI * 2);
       c.fill();
@@ -1456,6 +1554,20 @@
         pxRect(c, -8, -8, 16, 16, '#eab308'); pxRect(c, -5, -5, 10, 10, '#fef08a');
       } else if (p.type === 'bendera') {
         pxRect(c, -9, -10, 3, 21, '#cbd5e1'); pxRect(c, -6, -9, 16, 7, '#ef4444'); pxRect(c, -6, -2, 16, 7, '#ffffff');
+      } else if (p.type === 'radiasi') {
+        // PAKET RADIASI SUBSIDIGATE: Toxic neon lime crate with hazard stripes
+        pxRect(c, -10, -9, 20, 18, '#166534');
+        pxRect(c, -8, -7, 16, 14, '#84cc16');
+        pxRect(c, -4, -4, 8, 8, '#0f172a');
+        pxRect(c, -2, -2, 4, 4, '#fef08a');
+        pxRect(c, -9, -9, 5, 3, '#facc15');
+        pxRect(c, 4, 6, 5, 3, '#facc15');
+      } else if (p.type === 'sebar') {
+        // PAKET SEBAR FLASH SALE: Cyan express package with orange ribbon
+        pxRect(c, -10, -9, 20, 18, '#0284c7');
+        pxRect(c, -8, -7, 16, 14, '#38bdf8');
+        pxRect(c, -8, -2, 16, 4, '#f97316');
+        pxRect(c, -2, -7, 4, 14, '#fef08a');
       }
       c.restore();
     }
@@ -1628,6 +1740,7 @@
       else touchControls.classList.add('hidden');
     }
 
+    // Enhanced Explosion Particles with Sparks, Smoke & Shockwave Rings!
     function spawnParticles(x, y, color, count = 12, speed = 170) {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -1635,7 +1748,42 @@
         state.particles.push({
           x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
           size: 3 + Math.random() * 5, color,
-          life: 0.35 + Math.random() * 0.4, maxLife: 0.75
+          life: 0.35 + Math.random() * 0.4, maxLife: 0.75,
+          kind: 'spark'
+        });
+      }
+    }
+
+    function spawnBigExplosion(x, y, primaryColor = '#f97316', scale = 1.0) {
+      // Flashy expanding rings
+      state.shockwaves.push({ x, y, r: 10, maxR: 80 * scale, color: '#fef08a', life: 0.32 });
+      state.shockwaves.push({ x, y, r: 4, maxR: 120 * scale, color: primaryColor, life: 0.46 });
+      // White-hot core sparks
+      const colors = ['#ffffff', '#fef08a', primaryColor, '#ef4444', '#fb923c'];
+      for (let i = 0; i < Math.round(28 * scale); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (60 + Math.random() * 280) * scale;
+        state.particles.push({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          size: (4 + Math.random() * 8) * Math.min(1.4, scale),
+          color: colors[i % colors.length],
+          life: 0.35 + Math.random() * 0.5, maxLife: 0.85,
+          kind: 'spark'
+        });
+      }
+      // Rising smoke puffs
+      for (let i = 0; i < Math.round(10 * scale); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * 90;
+        state.particles.push({
+          x: x + (Math.random() - 0.5) * 20,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          size: 10 + Math.random() * 14,
+          color: i % 2 === 0 ? '#334155' : '#475569',
+          life: 0.55 + Math.random() * 0.5, maxLife: 1.05,
+          kind: 'smoke'
         });
       }
     }
@@ -1658,6 +1806,8 @@
         specialAmmo: 2, maxSpecial: 3,
         invTimer: 1.8, hitFlash: 0,
         kopiTimer: 0, bensinTimer: 0,
+        radiasiTimer: 0, // PAKET RADIASI SUBSIDIGATE timer
+        sebarTimer: 0,   // PAKET SEBAR FLASH SALE timer
         down: false, reviveTimer: 0,
         combo: 0, comboTimer: 0
       };
@@ -1690,6 +1840,10 @@
       state.spawnTimer = 0.8;
       state.bossSpawned = false;
       state.bossWarningTimer = 0;
+      state.cutsceneActive = false;
+      state.cutsceneLines = [];
+      state.cutsceneIdx = 0;
+      state.cutsceneTimer = 0;
       state.ultimateTimer = 0;
       state.bullets = [];
       state.enemyBullets = [];
@@ -1707,12 +1861,32 @@
         p.y = state.coop ? (i === 0 ? H * 0.36 : H * 0.64) : H * 0.5;
       });
 
-      state.banterText = `MISI ${idx + 1}: ${LEVELS[idx].name} — GAS POL!`;
+      state.banterText = `MISI ${idx + 1}: ${LEVELS[idx].name} — GAS POL! (${LEVELS[idx].bgmLabel})`;
       state.banterTimer = 3.5;
       state.mode = 'PLAYING';
       showScreen(null);
       sfx.unlock();
-      sfx.startMusic('normal');
+      sfx.startMusic(`stage_${idx}`);
+    }
+
+    function startBossCutscene() {
+      const lvl = LEVELS[state.levelIndex];
+      state.cutsceneActive = true;
+      state.cutsceneLines = lvl.cutscene || [];
+      state.cutsceneIdx = 0;
+      state.cutsceneTimer = 0;
+      state.cutsceneBeepTimer = 0;
+      state.enemyBullets = [];
+      sfx.sfxWarning();
+    }
+
+    function advanceCutscene() {
+      state.cutsceneIdx++;
+      state.cutsceneTimer = 0;
+      if (state.cutsceneIdx >= state.cutsceneLines.length) {
+        state.cutsceneActive = false;
+        spawnBoss();
+      }
     }
 
     function pauseGame() {
@@ -1730,13 +1904,13 @@
       if (!p || p.down || p.specialAmmo <= 0) return;
       p.specialAmmo--;
       sfx.sfxSpecial();
-      state.shake = 14;
-      state.flashAlpha = 0.62;
+      state.shake = 16;
+      state.flashAlpha = 0.65;
       const isGojek = p.charType === 'gojek';
       addFloatText(p.x + 20, p.y - 36, isGojek ? `P${p.id}: GO-JEK BOMB!!` : `P${p.id}: BIG COD BOMB!!`, isGojek ? '#4ade80' : '#fb923c', 16);
       state.shockwaves.push({ x: p.x + 30, y: p.y, r: 20, maxR: 980, color: isGojek ? '#22c55e' : '#f97316', life: 0.55 });
       state.enemyBullets = [];
-      state.enemies.forEach(e => { e.hp -= isGojek ? 110 : 160; e.flash = 0.16; spawnParticles(e.x, e.y, isGojek ? '#4ade80' : '#f97316', 10, 200); });
+      state.enemies.forEach(e => { e.hp -= isGojek ? 110 : 160; e.flash = 0.16; spawnBigExplosion(e.x, e.y, isGojek ? '#4ade80' : '#f97316', 0.8); });
       if (state.boss) {
         const dmg = isGojek ? 150 : 220;
         state.boss.hp -= dmg; state.boss.flash = 0.2;
@@ -1749,7 +1923,7 @@
       state.ultimateTimer = 2.8;
       state.ultimateOwner = p.id;
       p.invTimer = 3.0;
-      state.shake = 12;
+      state.shake = 14;
       state.enemyBullets = [];
       addFloatText(W / 2 - 150, H / 2 - 60, 'MERAH PUTIH BEAM!!', '#fef08a', 24);
     }
@@ -1786,21 +1960,23 @@
         maxHp: Math.round(hpTable[state.levelIndex] * hpScale),
         attackTimer: 1.2, flash: 0, entered: false
       };
-      state.banterText = lvl.banter;
-      state.banterTimer = 4.5;
+      state.banterText = `${lvl.bossName} MUNCUL! HANCURKAN!`;
+      state.banterTimer = 2.6;
       sfx.startMusic('boss');
     }
 
     function maybeDropPowerup(x, y, forceType = null) {
-      if (!forceType && Math.random() > 0.24) return;
+      if (!forceType && Math.random() > 0.27) return;
       let type = forceType;
       if (!type) {
         const roll = Math.random();
-        if (roll < 0.22) type = 'ayam';
-        else if (roll < 0.40) type = 'kopi';
-        else if (roll < 0.56) type = 'bensin';
-        else if (roll < 0.68) type = 'cod';
-        else if (roll < 0.76) type = 'bendera';
+        if (roll < 0.18) type = 'ayam';
+        else if (roll < 0.32) type = 'kopi';
+        else if (roll < 0.44) type = 'bensin';
+        else if (roll < 0.56) type = 'radiasi'; // NEW: Paket Radiasi SubsidiGate
+        else if (roll < 0.70) type = 'sebar';   // NEW: Paket Sebar Flash Sale
+        else if (roll < 0.80) type = 'cod';
+        else if (roll < 0.88) type = 'bendera';
         else type = 'coin';
       }
       state.powerups.push({ type, x, y, vx: -85, seed: Math.random() * 20 });
@@ -1815,15 +1991,15 @@
       p.hp -= amount;
       p.invTimer = 1.1;
       p.hitFlash = 0.2;
-      state.shake = 9;
+      state.shake = 10;
       p.combo = 0;
       sfx.sfxHurt();
-      spawnParticles(p.x, p.y, '#ef4444', 12, 160);
+      spawnParticles(p.x, p.y, '#ef4444', 14, 170);
 
       if (p.hp <= 0) {
         p.lives--;
         sfx.sfxExplosion(true);
-        spawnParticles(p.x, p.y, '#facc15', 26, 240);
+        spawnBigExplosion(p.x, p.y, '#facc15', 1.3);
         if (state.coop) {
           if (p.lives > 0) {
             p.hp = p.maxHp; p.invTimer = 2.0;
@@ -1883,12 +2059,46 @@
 
       if (state.mode !== 'PLAYING') return;
 
+      // Update particles / shockwaves / floating text even during cutscene
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+        if (pt.kind === 'smoke') { pt.vx *= 0.96; pt.vy *= 0.96; pt.size += 12 * dt; }
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.r += 1100 * dt; sw.life -= dt;
+        if (sw.life <= 0) state.shockwaves.splice(i, 1);
+      }
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy * dt; ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 32);
+      if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
+
+      // Boss Cutscene Dialog Mode (dramatic pause before boss spawns)
+      if (state.cutsceneActive) {
+        state.scrollX += 35 * dt;
+        state.cutsceneTimer += dt;
+        state.cutsceneBeepTimer -= dt;
+        const curLine = state.cutsceneLines[state.cutsceneIdx];
+        if (curLine && state.cutsceneTimer < 1.1 && state.cutsceneBeepTimer <= 0) {
+          state.cutsceneBeepTimer = 0.085;
+          sfx.sfxDialogBeep();
+        }
+        if (state.cutsceneTimer >= 2.65) {
+          advanceCutscene();
+        }
+        return;
+      }
+
       const lvl = LEVELS[state.levelIndex];
       state.scrollX += 110 * dt;
       state.levelTime += dt;
 
-      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 32);
-      if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.2);
       if (state.banterTimer > 0) state.banterTimer -= dt;
 
       // Players
@@ -1905,6 +2115,8 @@
         if (p.hitFlash > 0) p.hitFlash -= dt;
         if (p.kopiTimer > 0) p.kopiTimer -= dt;
         if (p.bensinTimer > 0) p.bensinTimer -= dt;
+        if (p.radiasiTimer > 0) p.radiasiTimer -= dt;
+        if (p.sebarTimer > 0) p.sebarTimer -= dt;
         if (p.comboTimer > 0) { p.comboTimer -= dt; if (p.comboTimer <= 0) p.combo = 0; }
 
         let dx = 0, dy = 0, firing = false;
@@ -1947,12 +2159,45 @@
           p.fireCooldown = fireRate;
           const isGojek = p.charType === 'gojek';
           sfx.sfxShoot(p.charType);
-          state.bullets.push({
-            owner: p.id, x: p.x + 28, y: p.y + 2,
-            vx: isGojek ? 640 : 500, vy: 0,
-            w: isGojek ? 18 : 22, h: isGojek ? 7 : 12,
-            dmg: p.damage, color: isGojek ? '#4ade80' : '#f97316', type: p.charType
-          });
+
+          if (p.radiasiTimer > 0) {
+            // SPECIAL 1: TEMBAKAN RADIASI MENYEBAR (5-way piercing toxic plasma bolts!)
+            const angles = [-0.38, -0.19, 0, 0.19, 0.38];
+            const spd = 610;
+            angles.forEach(ang => {
+              state.bullets.push({
+                owner: p.id, x: p.x + 28, y: p.y + 2,
+                vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                w: 22, h: 10,
+                dmg: Math.round(p.damage * 1.15),
+                color: '#84cc16',
+                type: 'radiasi',
+                pierce: 2
+              });
+            });
+          } else if (p.sebarTimer > 0) {
+            // SPECIAL 2: TEMBAKAN MENYEBAR (3-way express fan spread shot!)
+            const angles = [-0.24, 0, 0.24];
+            const spd = isGojek ? 640 : 540;
+            angles.forEach(ang => {
+              state.bullets.push({
+                owner: p.id, x: p.x + 28, y: p.y + 2,
+                vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                w: 20, h: 10,
+                dmg: p.damage,
+                color: '#38bdf8',
+                type: 'sebar'
+              });
+            });
+          } else {
+            // Default weapon
+            state.bullets.push({
+              owner: p.id, x: p.x + 28, y: p.y + 2,
+              vx: isGojek ? 640 : 500, vy: 0,
+              w: isGojek ? 18 : 22, h: isGojek ? 7 : 12,
+              dmg: p.damage, color: isGojek ? '#4ade80' : '#f97316', type: p.charType
+            });
+          }
         }
       });
 
@@ -2008,17 +2253,17 @@
       // Escalating Long-Level Wave Spawner
       const progress = Math.min(1, state.levelTime / lvl.bossWaveTime);
       if (!state.bossSpawned && (!state.online || state.onlineRole === 'host')) {
-        if (progress > 0.48 && !state.midSupplyDropped) {
+        if (progress > 0.45 && !state.midSupplyDropped) {
           state.midSupplyDropped = true;
-          maybeDropPowerup(W - 40, H * 0.35, 'ayam');
-          maybeDropPowerup(W - 40, H * 0.65, 'kopi');
-          state.banterText = 'SUPPLY DROP! Ambil Ayam Goreng & Kopi Sachet!';
+          maybeDropPowerup(W - 40, H * 0.35, 'sebar');
+          maybeDropPowerup(W - 40, H * 0.65, 'ayam');
+          state.banterText = 'SUPPLY DROP! Ambil PAKET SEBAR & Ayam Goreng!';
           state.banterTimer = 3.2;
         }
-        if (progress > 0.85 && !state.preBossSupplyDropped) {
+        if (progress > 0.82 && !state.preBossSupplyDropped) {
           state.preBossSupplyDropped = true;
-          maybeDropPowerup(W - 40, H * 0.5, 'cod');
-          state.banterText = 'WAVE TERAKHIR! Bersiap menghadapi BOSS!';
+          maybeDropPowerup(W - 40, H * 0.5, 'radiasi');
+          state.banterText = 'WAVE TERAKHIR! Ambil PAKET RADIASI sebelum BOSS!';
           state.banterTimer = 3.2;
         }
         state.spawnTimer -= dt;
@@ -2054,37 +2299,45 @@
         }
         if (state.levelTime >= lvl.bossWaveTime) {
           state.bossSpawned = true;
-          state.bossWarningTimer = 2.8;
+          state.bossWarningTimer = 1.9;
           sfx.sfxWarning();
         }
       } else if (state.bossWarningTimer > 0) {
         state.bossWarningTimer -= dt;
-        if (state.bossWarningTimer <= 0 && !state.boss) spawnBoss();
+        if (state.bossWarningTimer <= 0 && !state.boss) {
+          startBossCutscene();
+        }
       }
 
-      // Player Bullets
+      // Player Bullets (with Radiasi pierce support!)
       for (let i = state.bullets.length - 1; i >= 0; i--) {
         const b = state.bullets[i];
         b.x += b.vx * dt; b.y += b.vy * dt;
-        if (b.x > W + 40) { state.bullets.splice(i, 1); continue; }
-        let hit = false;
+        if (b.x > W + 40 || b.y < -40 || b.y > H + 40) { state.bullets.splice(i, 1); continue; }
+        let removeBullet = false;
         for (let j = state.enemies.length - 1; j >= 0; j--) {
           const e = state.enemies[j];
           if (Math.abs(b.x - e.x) < (b.w + e.w) * 0.5 && Math.abs(b.y - e.y) < (b.h + e.h) * 0.5) {
             e.hp -= b.dmg; e.lastHitBy = b.owner; e.flash = 0.09;
-            sfx.sfxHit(); spawnParticles(b.x, b.y, b.color, 5, 110);
-            hit = true; break;
+            sfx.sfxHit();
+            spawnParticles(b.x, b.y, b.color, b.type === 'radiasi' ? 8 : 5, 130);
+            if (b.pierce && b.pierce > 0) {
+              b.pierce--;
+            } else {
+              removeBullet = true;
+              break;
+            }
           }
         }
-        if (!hit && state.boss && state.boss.entered) {
+        if (!removeBullet && state.boss && state.boss.entered) {
           const boss = state.boss;
           if (Math.abs(b.x - boss.x) < (b.w + boss.w) * 0.48 && Math.abs(b.y - boss.y) < (b.h + boss.h) * 0.48) {
             boss.hp -= b.dmg; boss.flash = 0.07;
-            sfx.sfxHit(); spawnParticles(b.x, b.y, '#fef08a', 4, 100);
-            hit = true;
+            sfx.sfxHit(); spawnParticles(b.x, b.y, b.type === 'radiasi' ? '#84cc16' : '#fef08a', 5, 110);
+            removeBullet = true;
           }
         }
-        if (hit) state.bullets.splice(i, 1);
+        if (removeBullet) state.bullets.splice(i, 1);
       }
 
       // Enemies
@@ -2116,7 +2369,8 @@
             addFloatText(e.x - 14, e.y - 12, `+${bonus}`, '#fef08a', 13);
           }
           sfx.sfxExplosion(false);
-          spawnParticles(e.x, e.y, '#f97316', 14, 180);
+          spawnBigExplosion(e.x, e.y, '#f97316', 0.85);
+          state.shake = Math.max(state.shake, 4.5);
           maybeDropPowerup(e.x, e.y);
           state.enemies.splice(i, 1);
           continue;
@@ -2149,16 +2403,18 @@
         }
         if (b.hp <= 0) {
           sfx.sfxExplosion(true);
-          state.shake = 22; state.flashAlpha = 0.85;
-          spawnParticles(b.x, b.y, '#facc15', 45, 320);
-          spawnParticles(b.x, b.y, '#ef4444', 35, 260);
+          state.shake = 26; state.flashAlpha = 0.92;
+          // Mega multi-point boss explosion!
+          spawnBigExplosion(b.x, b.y, '#facc15', 2.0);
+          spawnBigExplosion(b.x - 42, b.y - 28, '#ef4444', 1.4);
+          spawnBigExplosion(b.x + 42, b.y + 24, '#f97316', 1.4);
           const bossPts = 1000 * (state.levelIndex + 1);
           state.players.forEach(p => { p.score += Math.round(bossPts / state.players.length); });
           state.boss = null; state.enemyBullets = [];
           sfx.stopMusic();
           if (state.levelIndex < LEVELS.length - 1) {
             addFloatText(W / 2 - 140, H / 2 - 30, 'BOSS KALAH! LANJUT!', '#4ade80', 22);
-            setTimeout(() => { if (state.mode === 'PLAYING') startLevel(state.levelIndex + 1); }, 1800);
+            setTimeout(() => { if (state.mode === 'PLAYING') startLevel(state.levelIndex + 1); }, 1900);
           } else {
             state.mode = 'VICTORY';
             document.getElementById('vic-score').textContent = getTeamScore();
@@ -2195,53 +2451,49 @@
         if (pu.x < -40) { state.powerups.splice(i, 1); continue; }
         for (const p of state.players) {
           if (!p.down && Math.abs(pu.x - p.x) < 34 && Math.abs(pu.y - p.y) < 32) {
-            sfx.sfxPickup();
-            if (pu.type === 'ayam') {
-              p.hp = Math.min(p.maxHp, p.hp + 30);
-              const downed = state.players.find(pl => pl.down);
-              if (downed) {
-                downed.down = false; downed.lives = 1; downed.hp = Math.round(downed.maxHp * 0.75); downed.invTimer = 2.4;
-                addFloatText(pu.x, pu.y - 26, `AYAM GORENG! P${downed.id} REVIVED!`, '#4ade80', 14);
-              } else {
-                addFloatText(pu.x, pu.y - 16, 'AYAM GORENG +30 HP', '#4ade80', 13);
+            if (pu.type === 'radiasi') {
+              p.radiasiTimer = 9.0;
+              sfx.sfxRadiasi();
+              addFloatText(pu.x - 60, pu.y - 20, 'PAKET RADIASI SUBSIDIGATE! (5-ARAH TEMBUS)', '#a3e635', 14);
+              spawnParticles(pu.x, pu.y, '#84cc16', 18, 190);
+            } else if (pu.type === 'sebar') {
+              p.sebarTimer = 9.0;
+              sfx.sfxSebar();
+              addFloatText(pu.x - 50, pu.y - 20, 'PAKET SEBAR FLASH SALE! (3-ARAH)', '#38bdf8', 14);
+              spawnParticles(pu.x, pu.y, '#38bdf8', 16, 170);
+            } else {
+              sfx.sfxPickup();
+              if (pu.type === 'ayam') {
+                p.hp = Math.min(p.maxHp, p.hp + 30);
+                const downed = state.players.find(pl => pl.down);
+                if (downed) {
+                  downed.down = false; downed.lives = 1; downed.hp = Math.round(downed.maxHp * 0.75); downed.invTimer = 2.4;
+                  addFloatText(pu.x, pu.y - 26, `AYAM GORENG! P${downed.id} REVIVED!`, '#4ade80', 14);
+                } else {
+                  addFloatText(pu.x, pu.y - 16, 'AYAM GORENG +30 HP', '#4ade80', 13);
+                }
+              } else if (pu.type === 'kopi') {
+                p.kopiTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'KOPI! RAPID FIRE', '#fef08a', 13);
+              } else if (pu.type === 'bensin') {
+                p.bensinTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'BENSIN! NGEBUT!', '#fb923c', 13);
+              } else if (pu.type === 'cod') {
+                p.specialAmmo = Math.min(p.maxSpecial, p.specialAmmo + 1);
+                addFloatText(pu.x, pu.y - 16, 'PAKET COD +1 BOMB', '#facc15', 13);
+              } else if (pu.type === 'coin') {
+                p.score += 250; addFloatText(pu.x, pu.y - 16, '+250 RECEH', '#facc15', 13);
+              } else if (pu.type === 'bendera') {
+                triggerUltimate(p);
               }
-            } else if (pu.type === 'kopi') {
-              p.kopiTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'KOPI! RAPID FIRE', '#fef08a', 13);
-            } else if (pu.type === 'bensin') {
-              p.bensinTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'BENSIN! NGEBUT!', '#fb923c', 13);
-            } else if (pu.type === 'cod') {
-              p.specialAmmo = Math.min(p.maxSpecial, p.specialAmmo + 1);
-              addFloatText(pu.x, pu.y - 16, 'PAKET COD +1 BOMB', '#facc15', 13);
-            } else if (pu.type === 'coin') {
-              p.score += 250; addFloatText(pu.x, pu.y - 16, '+250 RECEH', '#facc15', 13);
-            } else if (pu.type === 'bendera') {
-              triggerUltimate(p);
             }
             state.powerups.splice(i, 1);
             break;
           }
         }
       }
-
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const pt = state.particles[i];
-        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
-        if (pt.life <= 0) state.particles.splice(i, 1);
-      }
-      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
-        const sw = state.shockwaves[i];
-        sw.r += 1600 * dt; sw.life -= dt;
-        if (sw.life <= 0) state.shockwaves.splice(i, 1);
-      }
-      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = state.floatingTexts[i];
-        ft.y += ft.vy * dt; ft.life -= dt;
-        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
-      }
     }
 
     // =========================================================================
-    // RENDER & HUD WITH LEVEL PROGRESS BAR
+    // RENDER & HUD WITH LEVEL PROGRESS BAR + BOSS CUTSCENE
     // =========================================================================
     function render() {
       ctx.save();
@@ -2263,9 +2515,11 @@
       }
 
       state.shockwaves.forEach(sw => {
-        ctx.strokeStyle = sw.color; ctx.lineWidth = 10;
+        ctx.globalAlpha = Math.max(0, sw.life * 2);
+        ctx.strokeStyle = sw.color; ctx.lineWidth = Math.max(3, 12 * sw.life);
         ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
       });
+      ctx.globalAlpha = 1;
 
       if (state.ultimateTimer > 0) {
         const owner = state.players.find(p => p.id === state.ultimateOwner) || state.players[0];
@@ -2284,6 +2538,14 @@
         const blink = p.invTimer > 0 && Math.floor(state.time * 16) % 2 === 0;
         if (!blink) {
           drawPlayerSprite(ctx, p.charType, p.x, p.y, state.time, p.hitFlash > 0);
+          // Subtle glowing aura when Special Attack Package is active!
+          if (p.radiasiTimer > 0) {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 32 + Math.sin(state.time * 18) * 3, 0, Math.PI * 2); ctx.stroke();
+          } else if (p.sebarTimer > 0) {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 30 + Math.sin(state.time * 14) * 3, 0, Math.PI * 2); ctx.stroke();
+          }
           if (state.coop) {
             ctx.fillStyle = p.id === 1 ? '#4ade80' : '#fb923c';
             ctx.font = '8px "Press Start 2P", monospace';
@@ -2293,7 +2555,15 @@
       });
 
       state.bullets.forEach(b => {
-        if (b.type === 'gojek') {
+        if (b.type === 'radiasi') {
+          ctx.fillStyle = 'rgba(132, 204, 22, 0.42)';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2); ctx.fill();
+          pxRect(ctx, b.x - 10, b.y - 5, 20, 10, '#84cc16');
+          pxRect(ctx, b.x - 4, b.y - 2, 12, 4, '#fef08a');
+        } else if (b.type === 'sebar') {
+          pxRect(ctx, b.x - 9, b.y - 4, 18, 8, '#38bdf8');
+          pxRect(ctx, b.x - 4, b.y - 2, 10, 4, '#f8fafc');
+        } else if (b.type === 'gojek') {
           pxRect(ctx, b.x - 9, b.y - 4, 18, 8, '#22c55e');
           pxRect(ctx, b.x - 4, b.y - 2, 12, 4, '#fef08a');
         } else {
@@ -2310,7 +2580,7 @@
 
       state.particles.forEach(pt => {
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        pxRect(ctx, pt.x, pt.y, pt.size, pt.size, pt.color);
+        pxRect(ctx, pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size, pt.color);
       });
       ctx.globalAlpha = 1;
 
@@ -2339,7 +2609,40 @@
         ctx.textAlign = 'left';
       }
 
-      if (state.banterTimer > 0 && state.banterText) {
+      // Dramatic Letterbox Cutscene Dialog before Boss appears
+      if (state.cutsceneActive) {
+        const curLine = state.cutsceneLines[state.cutsceneIdx];
+        // Cinema letterbox bars
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        ctx.fillRect(0, 0, W, 56);
+        ctx.fillRect(0, H - 140, W, 140);
+        // Boss silhouette preview peeking from right
+        drawBossSprite(ctx, { type: lvl.bossType, x: W - 120, y: H / 2 - 20, w: 130, h: 120, flash: 0 }, state.time);
+
+        if (curLine) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+          ctx.fillRect(60, H - 128, W - 120, 108);
+          ctx.strokeStyle = curLine.color || '#facc15';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(60, H - 128, W - 120, 108);
+
+          ctx.fillStyle = curLine.color || '#facc15';
+          ctx.font = '12px "Press Start 2P", monospace';
+          ctx.fillText(curLine.speaker, 84, H - 96);
+
+          // Typewriter effect
+          const charsToShow = Math.min(curLine.text.length, Math.floor(state.cutsceneTimer * 42));
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '24px "VT323", monospace';
+          ctx.fillText(curLine.text.slice(0, charsToShow), 84, H - 56);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '9px "Press Start 2P", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText('[SPACE / TAP] LANJUT >>', W - 84, H - 30);
+          ctx.textAlign = 'left';
+        }
+      } else if (state.banterTimer > 0 && state.banterText) {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
         ctx.fillRect(80, H - 54, W - 160, 38);
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
@@ -2370,6 +2673,15 @@
         ctx.fillStyle = '#f8fafc'; ctx.fillText(`SKOR:${String(p.score).padStart(6, '0')}`, 360, 24);
         ctx.fillStyle = LEVELS[state.levelIndex].accent;
         ctx.fillText(`LV${state.levelIndex + 1} ${LEVELS[state.levelIndex].name}`, 575, 24);
+
+        // Active Special Attack Package indicator
+        if (p.radiasiTimer > 0) {
+          ctx.fillStyle = '#a3e635'; ctx.font = '8px "Press Start 2P", monospace';
+          ctx.fillText(`RADIASI:${p.radiasiTimer.toFixed(1)}s`, 14, 48);
+        } else if (p.sebarTimer > 0) {
+          ctx.fillStyle = '#38bdf8'; ctx.font = '8px "Press Start 2P", monospace';
+          ctx.fillText(`SEBAR:${p.sebarTimer.toFixed(1)}s`, 14, 48);
+        }
       } else {
         const p1 = state.players[0], p2 = state.players[1];
         ctx.font = '9px "Press Start 2P", monospace';
@@ -2392,9 +2704,9 @@
       // Level Progress Bar: START ───●─── BOSS
       const lvl = LEVELS[state.levelIndex];
       const prog = Math.min(1, state.levelTime / lvl.bossWaveTime);
-      const barX = 120, barW = W - 240, barY = 44;
+      const barX = 160, barW = W - 280, barY = 44;
       ctx.font = '8px "Press Start 2P", monospace';
-      ctx.fillStyle = '#94a3b8'; ctx.fillText('START', 64, 48);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText('START', 104, 48);
       ctx.fillStyle = state.boss ? '#ef4444' : '#facc15'; ctx.fillText('BOSS', W - 108, 48);
       pxRect(ctx, barX, barY - 3, barW, 6, '#334155');
       pxRect(ctx, barX, barY - 3, barW * prog, 6, state.boss ? '#ef4444' : '#facc15');
@@ -2424,7 +2736,7 @@
     }
 
     // =========================================================================
-    // UI EVENT WIRING (Runs instantly, no network blocking)
+    // UI EVENT WIRING
     // =========================================================================
     function setCoop(val) {
       state.coop = val;
@@ -2478,7 +2790,12 @@
     document.getElementById('btn-vic-again').addEventListener('click', () => initRunAndStart(0));
     document.getElementById('btn-vic-menu').addEventListener('click', () => { state.mode = 'MENU'; showScreen('menu'); });
 
-    // Online Lobby Controls (Graceful if RakyatNet isn't ready yet)
+    // Click canvas to advance cutscene dialog
+    canvas.addEventListener('click', () => {
+      if (state.mode === 'PLAYING' && state.cutsceneActive) advanceCutscene();
+    });
+
+    // Online Lobby Controls
     const onlineStatusBanner = document.getElementById('online-status-banner');
     const onlineEntryPanel = document.getElementById('online-entry-panel');
     const onlineRoomPanel = document.getElementById('online-room-panel');
