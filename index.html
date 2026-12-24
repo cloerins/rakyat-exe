@@ -1833,7 +1833,10 @@
         radiasiTimer: 0, // PAKET RADIASI SUBSIDIGATE timer
         sebarTimer: 0,   // PAKET SEBAR FLASH SALE timer
         down: false, reviveTimer: 0,
-        combo: 0, comboTimer: 0
+        combo: 0, comboTimer: 0,
+        targetX: id === 1 ? 125 : 105,
+        targetY: startY,
+        remoteFiring: false
       };
     }
 
@@ -2260,18 +2263,69 @@
         state.enemyBullets = [];
       }
 
-      // Online Sync Push (~7Hz)
+      // Remote player smooth interpolation & firing in Online Co-op
+      if (state.online) {
+        const remoteId = state.onlineRole === 'host' ? 2 : 1;
+        const rp = state.players.find(pl => pl.id === remoteId);
+        if (rp && !rp.down) {
+          // Smooth exponential interpolation (frame-rate independent)
+          const lerpAlpha = 1 - Math.exp(-16 * dt);
+          if (typeof rp.targetX === 'number') rp.x += (rp.targetX - rp.x) * lerpAlpha;
+          if (typeof rp.targetY === 'number') rp.y += (rp.targetY - rp.y) * lerpAlpha;
+
+          // Render remote player's gunfire & special shots locally
+          rp.fireCooldown -= dt;
+          const rFireRate = rp.kopiTimer > 0 ? rp.baseFireRate * 0.52 : rp.baseFireRate;
+          if (rp.remoteFiring && rp.fireCooldown <= 0) {
+            rp.fireCooldown = rFireRate;
+            const isGojek = rp.charType === 'gojek';
+            if (rp.radiasiTimer > 0) {
+              [-0.38, -0.19, 0, 0.19, 0.38].forEach(ang => {
+                state.bullets.push({
+                  owner: rp.id, x: rp.x + 28, y: rp.y + 2,
+                  vx: Math.cos(ang) * 610, vy: Math.sin(ang) * 610,
+                  w: 22, h: 10, dmg: Math.round(rp.damage * 1.15),
+                  color: '#84cc16', type: 'radiasi', pierce: 2
+                });
+              });
+            } else if (rp.sebarTimer > 0) {
+              [-0.24, 0, 0.24].forEach(ang => {
+                const spd = isGojek ? 640 : 540;
+                state.bullets.push({
+                  owner: rp.id, x: rp.x + 28, y: rp.y + 2,
+                  vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                  w: 20, h: 10, dmg: rp.damage, color: '#38bdf8', type: 'sebar'
+                });
+              });
+            } else {
+              state.bullets.push({
+                owner: rp.id, x: rp.x + 28, y: rp.y + 2,
+                vx: isGojek ? 640 : 500, vy: 0,
+                w: isGojek ? 18 : 22, h: isGojek ? 7 : 12,
+                dmg: rp.damage, color: isGojek ? '#4ade80' : '#f97316', type: rp.charType
+              });
+            }
+          }
+        }
+      }
+
+      // Online Sync Push (~20Hz for smooth movement & responsive gunfire)
       if (state.online && window.RakyatNet && window.RakyatNet.roomCode) {
         state.netPushTimer -= dt;
         if (state.netPushTimer <= 0) {
-          state.netPushTimer = 0.14;
+          state.netPushTimer = 0.05;
+          const isLocalFiring = keys.Space || keys.KeyF || keys.tFire;
           if (state.onlineRole === 'host') {
             const p1 = state.players[0];
             window.RakyatNet.updateFields({
               hostState: p1 ? {
                 x: Math.round(p1.x), y: Math.round(p1.y), hp: Math.round(p1.hp),
                 lives: p1.lives, score: p1.score, specialAmmo: p1.specialAmmo,
-                down: p1.down, reviveTimer: Number(p1.reviveTimer.toFixed(1))
+                down: p1.down, reviveTimer: Number(p1.reviveTimer.toFixed(1)),
+                firing: isLocalFiring,
+                radiasiTimer: Number(p1.radiasiTimer.toFixed(1)),
+                sebarTimer: Number(p1.sebarTimer.toFixed(1)),
+                kopiTimer: Number(p1.kopiTimer.toFixed(1))
               } : null,
               world: {
                 levelIndex: state.levelIndex,
@@ -2295,7 +2349,11 @@
                 x: Math.round(p2.x), y: Math.round(p2.y), hp: Math.round(p2.hp),
                 lives: p2.lives, score: p2.score, specialAmmo: p2.specialAmmo,
                 down: p2.down, reviveTimer: Number(p2.reviveTimer.toFixed(1)),
-                specialSeq: state.guestSpecialSeq
+                specialSeq: state.guestSpecialSeq,
+                firing: isLocalFiring,
+                radiasiTimer: Number(p2.radiasiTimer.toFixed(1)),
+                sebarTimer: Number(p2.sebarTimer.toFixed(1)),
+                kopiTimer: Number(p2.kopiTimer.toFixed(1))
               } : null
             });
           }
@@ -2947,7 +3005,11 @@
         if (state.mode === 'PLAYING' && state.online) {
           if (state.onlineRole === 'host' && data.guestState && state.players[1]) {
             const gs = data.guestState, p2 = state.players[1];
-            p2.x += (gs.x - p2.x) * 0.55; p2.y += (gs.y - p2.y) * 0.55;
+            p2.targetX = gs.x; p2.targetY = gs.y;
+            p2.remoteFiring = Boolean(gs.firing);
+            p2.radiasiTimer = gs.radiasiTimer || 0;
+            p2.sebarTimer = gs.sebarTimer || 0;
+            p2.kopiTimer = gs.kopiTimer || 0;
             p2.hp = gs.hp; p2.lives = gs.lives; p2.score = gs.score;
             p2.specialAmmo = gs.specialAmmo; p2.down = gs.down; p2.reviveTimer = gs.reviveTimer;
             if (gs.specialSeq && gs.specialSeq > state.lastSeenGuestSpecialSeq) {
@@ -2957,7 +3019,11 @@
           } else if (state.onlineRole === 'guest') {
             if (data.hostState && state.players[0]) {
               const hs = data.hostState, p1 = state.players[0];
-              p1.x += (hs.x - p1.x) * 0.55; p1.y += (hs.y - p1.y) * 0.55;
+              p1.targetX = hs.x; p1.targetY = hs.y;
+              p1.remoteFiring = Boolean(hs.firing);
+              p1.radiasiTimer = hs.radiasiTimer || 0;
+              p1.sebarTimer = hs.sebarTimer || 0;
+              p1.kopiTimer = hs.kopiTimer || 0;
               p1.hp = hs.hp; p1.lives = hs.lives; p1.score = hs.score;
               p1.specialAmmo = hs.specialAmmo; p1.down = hs.down; p1.reviveTimer = hs.reviveTimer;
             }
