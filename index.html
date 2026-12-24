@@ -1869,6 +1869,7 @@
       state.miniBossSpawned = false;
       state.miniBossesDefeated = 0;
       state.bossMinionTimer = 3.5;
+      state.bossSupplyTimer = 9.0;
       state.bossWarningTimer = 0;
       state.cutsceneActive = false;
       state.cutsceneLines = [];
@@ -2570,6 +2571,20 @@
             spawnEnemy(m1, 90 + Math.random() * 140);
             spawnEnemy(m2, H - 220 + Math.random() * 130);
           }
+          // Spawn bantuan paket terbatas saat lawan Boss (tidak kebanyakan)
+          if (!state.online || state.onlineRole === 'host') {
+            state.bossSupplyTimer = (state.bossSupplyTimer !== undefined ? state.bossSupplyTimer : 10.0) - dt;
+            if (state.bossSupplyTimer <= 0) {
+              state.bossSupplyTimer = 11.5;
+              const activeSpecialDrops = state.powerups.filter(pu => pu.type === 'radiasi' || pu.type === 'sebar' || pu.type === 'ayam').length;
+              if (activeSpecialDrops < 2) {
+                const helpPool = ['sebar', 'radiasi', 'ayam', 'kopi'];
+                const pick = helpPool[Math.floor(Math.random() * helpPool.length)];
+                maybeDropPowerup(W - 40, 110 + Math.random() * (H - 220), pick);
+                addFloatText(W - 220, 96, 'BANTUAN PAKET!', '#38bdf8', 12);
+              }
+            }
+          }
         }
         if (b.hp <= 0) {
           sfx.sfxExplosion(true);
@@ -2622,14 +2637,14 @@
         for (const p of state.players) {
           if (!p.down && Math.abs(pu.x - p.x) < 34 && Math.abs(pu.y - p.y) < 32) {
             if (pu.type === 'radiasi') {
-              p.radiasiTimer = 9.0;
+              p.radiasiTimer = p.radiasiTimer > 0 ? p.radiasiTimer + 3.0 : 9.0;
               sfx.sfxRadiasi();
-              addFloatText(pu.x - 60, pu.y - 20, 'PAKET RADIASI SUBSIDIGATE! (5-ARAH TEMBUS)', '#a3e635', 14);
+              addFloatText(pu.x - 60, pu.y - 20, p.radiasiTimer > 9.0 ? `RADIASI +3s (${p.radiasiTimer.toFixed(0)}s)` : 'PAKET RADIASI SUBSIDIGATE! (5-ARAH TEMBUS)', '#a3e635', 14);
               spawnParticles(pu.x, pu.y, '#84cc16', 18, 190);
             } else if (pu.type === 'sebar') {
-              p.sebarTimer = 9.0;
+              p.sebarTimer = p.sebarTimer > 0 ? p.sebarTimer + 3.0 : 9.0;
               sfx.sfxSebar();
-              addFloatText(pu.x - 50, pu.y - 20, 'PAKET SEBAR FLASH SALE! (3-ARAH)', '#38bdf8', 14);
+              addFloatText(pu.x - 50, pu.y - 20, p.sebarTimer > 9.0 ? `SEBAR +3s (${p.sebarTimer.toFixed(0)}s)` : 'PAKET SEBAR FLASH SALE! (3-ARAH)', '#38bdf8', 14);
               spawnParticles(pu.x, pu.y, '#38bdf8', 16, 170);
             } else {
               sfx.sfxPickup();
