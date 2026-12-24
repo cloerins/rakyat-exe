@@ -741,10 +741,6 @@
     async function ensureFirebase() {
       if (fbReady && fbUser) return true;
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          if (window.RakyatNet) window.RakyatNet.onError('Mode online belum dikonfigurasi di browser ini. Mainkan 1P atau 2P Lokal!');
-          return false;
-        }
         if (!fbMod) {
           const [appLib, authLib, fsLib] = await Promise.all([
             import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
