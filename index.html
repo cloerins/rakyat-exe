@@ -1122,11 +1122,11 @@
       {
         id: 0,
         name: 'HUTAN NUSANTARA',
-        subtitle: 'Kebun Sawit & Rimba Tropis (~2.5 Menit)',
+        subtitle: 'Kebun Sawit & Rimba Tropis (~3.7 Menit)',
         bossName: 'RAJA SAWIT',
         bossType: 'raja_sawit',
         mainEnemy: 'sawit',
-        bossWaveTime: 155,
+        bossWaveTime: 220,
         skyTop: '#1d4ed8',
         skyBot: '#60a5fa',
         accent: '#4ade80',
@@ -1140,11 +1140,11 @@
       {
         id: 1,
         name: 'JAKARTA CHAOS',
-        subtitle: 'Gedung Pencakar Langit & Macet (~2.8 Menit)',
+        subtitle: 'Gedung Pencakar Langit & Macet (~4.1 Menit)',
         bossName: 'BIG RAT',
         bossType: 'big_rat',
         mainEnemy: 'tikus',
-        bossWaveTime: 170,
+        bossWaveTime: 245,
         skyTop: '#312e81',
         skyBot: '#f97316',
         accent: '#fb923c',
@@ -1158,11 +1158,11 @@
       {
         id: 2,
         name: 'TAMBANG GELAP',
-        subtitle: 'Asap Industri & Lubang Tambang (~3.0 Menit)',
+        subtitle: 'Asap Industri & Lubang Tambang (~4.5 Menit)',
         bossName: 'INDUSTRIAL TITAN',
         bossType: 'industrial_titan',
         mainEnemy: 'polusi',
-        bossWaveTime: 185,
+        bossWaveTime: 270,
         skyTop: '#18181b',
         skyBot: '#9a3412',
         accent: '#f59e0b',
@@ -1176,11 +1176,11 @@
       {
         id: 3,
         name: 'LAUT NUSANTARA',
-        subtitle: 'Samudra Tropis & Kapal Industri (~3.3 Menit)',
+        subtitle: 'Samudra Tropis & Kapal Industri (~5.0 Menit)',
         bossName: 'THE PRESIDENT OF GREED',
         bossType: 'president_greed',
         mainEnemy: 'debt',
-        bossWaveTime: 200,
+        bossWaveTime: 300,
         skyTop: '#0284c7',
         skyBot: '#fef08a',
         accent: '#facc15',
@@ -1839,6 +1839,9 @@
       state.rushTriggered = false;
       state.spawnTimer = 0.8;
       state.bossSpawned = false;
+      state.miniBossSpawned = false;
+      state.miniBossesDefeated = 0;
+      state.bossMinionTimer = 3.5;
       state.bossWarningTimer = 0;
       state.cutsceneActive = false;
       state.cutsceneLines = [];
@@ -1931,14 +1934,14 @@
     function spawnEnemy(type, yPos = null) {
       const y = yPos !== null ? yPos : 74 + Math.random() * (H - 170);
       const specs = {
-        sawit:   { hp: 38, w: 46, h: 46, speed: 120, score: 100, fireRate: 2.0 },
-        tikus:   { hp: 52, w: 44, h: 46, speed: 135, score: 140, fireRate: 1.65 },
-        polusi:  { hp: 66, w: 44, h: 48, speed: 105, score: 160, fireRate: 1.8 },
-        chicken: { hp: 22, w: 36, h: 32, speed: 195, score: 75,  fireRate: 2.7 },
-        debt:    { hp: 82, w: 50, h: 48, speed: 112, score: 190, fireRate: 1.55 },
+        sawit:   { hp: 50, w: 46, h: 46, speed: 138, score: 120, fireRate: 1.65 },
+        tikus:   { hp: 68, w: 44, h: 46, speed: 152, score: 160, fireRate: 1.35 },
+        polusi:  { hp: 86, w: 44, h: 48, speed: 122, score: 185, fireRate: 1.45 },
+        chicken: { hp: 30, w: 36, h: 32, speed: 215, score: 90,  fireRate: 2.2 },
+        debt:    { hp: 108, w: 50, h: 48, speed: 128, score: 220, fireRate: 1.25 },
       };
       const sp = specs[type];
-      const hpScale = state.coop ? 1.45 : 1.0;
+      const hpScale = state.coop ? 1.55 : 1.0;
       state.enemies.push({
         type, x: W + 48, y, w: sp.w, h: sp.h,
         hp: Math.round(sp.hp * hpScale), maxHp: Math.round(sp.hp * hpScale),
@@ -1948,10 +1951,34 @@
       });
     }
 
+    function spawnMiniBosses() {
+      const lvl = LEVELS[state.levelIndex];
+      const yTargets = [H * 0.24, H * 0.50, H * 0.76];
+      const miniHpTable = [420, 520, 640, 780];
+      const hpScale = state.coop ? 1.55 : 1.0;
+      const miniHp = Math.round(miniHpTable[state.levelIndex] * hpScale);
+      const eliteTypes = [lvl.mainEnemy, 'debt', 'polusi'];
+      yTargets.forEach((ty, idx) => {
+        const t = eliteTypes[idx % eliteTypes.length];
+        state.enemies.push({
+          type: t, isMiniBoss: true,
+          x: W + 80 + idx * 55, y: ty, targetX: W - 155 - (idx === 1 ? 55 : 0),
+          w: 76, h: 76,
+          hp: miniHp, maxHp: miniHp,
+          speed: 115, score: 450 * (state.levelIndex + 1),
+          fireTimer: 0.9 + idx * 0.35, fireRate: Math.max(0.85, 1.35 - state.levelIndex * 0.12),
+          seed: idx * 2.1, flash: 0, entered: false
+        });
+      });
+      state.banterText = '3 MUSUH ELITE MUNCUL! KALAHKAN SEMUA!';
+      state.banterTimer = 3.2;
+      sfx.sfxWarning();
+    }
+
     function spawnBoss() {
       const lvl = LEVELS[state.levelIndex];
-      const hpTable = [680, 880, 1120, 1450];
-      const hpScale = state.coop ? 1.45 : 1.0;
+      const hpTable = [2200, 2900, 3800, 5000];
+      const hpScale = state.coop ? 1.55 : 1.0;
       state.boss = {
         type: lvl.bossType, name: lvl.bossName,
         x: W + 160, y: H / 2 - 20, targetX: W - 165,
@@ -2266,41 +2293,40 @@
           state.banterText = 'WAVE TERAKHIR! Ambil PAKET RADIASI sebelum BOSS!';
           state.banterTimer = 3.2;
         }
+        if (!state.miniBossSpawned) {
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
           const pool = [lvl.mainEnemy, 'sawit', 'tikus', 'polusi', 'chicken', 'debt'];
           if (progress < 0.35) {
-            state.spawnTimer = state.coop ? 1.05 : 1.35;
+            state.spawnTimer = state.coop ? 0.82 : 1.08;
             spawnEnemy(Math.random() < 0.6 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
+            if (Math.random() < 0.35) spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
           } else if (progress < 0.72) {
-            state.spawnTimer = state.coop ? 0.82 : 1.05;
+            state.spawnTimer = state.coop ? 0.62 : 0.82;
             const r = Math.random();
-            if (r < 0.35) {
+            if (r < 0.38) {
               const baseY = 120 + Math.random() * 210;
               spawnEnemy('chicken', baseY);
               spawnEnemy('chicken', baseY + 46);
               spawnEnemy('chicken', baseY - 46);
             } else {
               spawnEnemy(pool[Math.floor(Math.random() * pool.length)]);
-              if (Math.random() < 0.45) spawnEnemy(lvl.mainEnemy);
+              spawnEnemy(Math.random() < 0.65 ? lvl.mainEnemy : pool[Math.floor(Math.random() * pool.length)]);
             }
           } else {
-            state.spawnTimer = state.coop ? 0.68 : 0.85;
+            state.spawnTimer = state.coop ? 0.52 : 0.68;
             const r = Math.random();
             spawnEnemy(pool[Math.floor(Math.random() * pool.length)], 80 + Math.random() * 140);
-            if (r < 0.55) {
-              spawnEnemy(pool[Math.floor(Math.random() * pool.length)], 260 + Math.random() * 170);
-            } else {
-              const by = 140 + Math.random() * 180;
-              spawnEnemy('chicken', by);
-              spawnEnemy('chicken', by + 46);
+            spawnEnemy(pool[Math.floor(Math.random() * pool.length)], 260 + Math.random() * 170);
+            if (r < 0.45) {
+              spawnEnemy('chicken', 160 + Math.random() * 160);
             }
           }
         }
-        if (state.levelTime >= lvl.bossWaveTime) {
-          state.bossSpawned = true;
-          state.bossWarningTimer = 1.9;
-          sfx.sfxWarning();
+        }
+        if (state.levelTime >= lvl.bossWaveTime && !state.miniBossSpawned) {
+          state.miniBossSpawned = true;
+          spawnMiniBosses();
         }
       } else if (state.bossWarningTimer > 0) {
         state.bossWarningTimer -= dt;
@@ -2344,16 +2370,37 @@
       for (let i = state.enemies.length - 1; i >= 0; i--) {
         const e = state.enemies[i];
         if (e.flash > 0) e.flash -= dt;
-        e.x -= e.speed * dt;
-        e.y += Math.sin(state.time * 3.5 + e.seed) * 48 * dt;
+        if (e.isMiniBoss) {
+          if (!e.entered) {
+            e.x -= 130 * dt;
+            if (e.x <= e.targetX) { e.x = e.targetX; e.entered = true; }
+          } else {
+            e.y += Math.sin(state.time * 2.4 + e.seed) * 65 * dt;
+            e.y = Math.max(70, Math.min(H - 70, e.y));
+          }
+        } else {
+          e.x -= e.speed * dt;
+          e.y += Math.sin(state.time * 3.5 + e.seed) * 48 * dt;
+        }
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.x < W - 40 && e.x > 80) {
           e.fireTimer = e.fireRate;
-          state.enemyBullets.push({
-            x: e.x - 18, y: e.y, vx: -260, vy: (Math.random() - 0.5) * 40,
-            r: e.type === 'sawit' ? 8 : 7,
-            color: e.type === 'polusi' ? '#a855f7' : (e.type === 'tikus' ? '#facc15' : '#ef4444')
-          });
+          if (e.isMiniBoss) {
+            for (let s = -1; s <= 1; s++) {
+              const ang = s * 0.22;
+              state.enemyBullets.push({
+                x: e.x - 28, y: e.y,
+                vx: -Math.cos(ang) * 285, vy: Math.sin(ang) * 285,
+                r: 9, color: '#fb923c'
+              });
+            }
+          } else {
+            state.enemyBullets.push({
+              x: e.x - 18, y: e.y, vx: -285, vy: (Math.random() - 0.5) * 45,
+              r: e.type === 'sawit' ? 8 : 7,
+              color: e.type === 'polusi' ? '#a855f7' : (e.type === 'tikus' ? '#facc15' : '#ef4444')
+            });
+          }
         }
         state.players.forEach(p => {
           if (!p.down && Math.abs(p.x - e.x) < 34 && Math.abs(p.y - e.y) < 30) {
@@ -2368,11 +2415,21 @@
             scorer.score += bonus;
             addFloatText(e.x - 14, e.y - 12, `+${bonus}`, '#fef08a', 13);
           }
-          sfx.sfxExplosion(false);
-          spawnBigExplosion(e.x, e.y, '#f97316', 0.85);
-          state.shake = Math.max(state.shake, 4.5);
-          maybeDropPowerup(e.x, e.y);
+          const wasMiniBoss = Boolean(e.isMiniBoss);
+          sfx.sfxExplosion(wasMiniBoss);
+          spawnBigExplosion(e.x, e.y, wasMiniBoss ? '#facc15' : '#f97316', wasMiniBoss ? 1.45 : 0.85);
+          state.shake = Math.max(state.shake, wasMiniBoss ? 12 : 4.5);
+          maybeDropPowerup(e.x, e.y, wasMiniBoss ? 'ayam' : null);
           state.enemies.splice(i, 1);
+          if (wasMiniBoss && state.miniBossSpawned && !state.bossSpawned) {
+            state.miniBossesDefeated = (state.miniBossesDefeated || 0) + 1;
+            const remainingMini = state.enemies.filter(en => en.isMiniBoss).length;
+            if (remainingMini === 0) {
+              state.bossSpawned = true;
+              state.bossWarningTimer = 1.9;
+              sfx.sfxWarning();
+            }
+          }
           continue;
         }
         if (e.x < -70) state.enemies.splice(i, 1);
@@ -2389,16 +2446,26 @@
           b.y = H / 2 - 10 + Math.sin(state.time * 1.8) * 125;
           b.attackTimer -= dt;
           if (b.attackTimer <= 0) {
-            b.attackTimer = b.type === 'president_greed' ? 0.85 : 1.1;
-            const spread = b.type === 'president_greed' ? 5 : 3;
+            b.attackTimer = b.type === 'president_greed' ? 0.72 : 0.92;
+            const spread = b.type === 'president_greed' ? 6 : 4;
             for (let s = 0; s < spread; s++) {
-              const ang = (s - (spread - 1) / 2) * 0.24;
+              const ang = (s - (spread - 1) / 2) * 0.22;
               state.enemyBullets.push({
                 x: b.x - 50, y: b.y,
-                vx: -Math.cos(ang) * 290, vy: Math.sin(ang) * 290,
+                vx: -Math.cos(ang) * 310, vy: Math.sin(ang) * 310,
                 r: 10, color: b.type === 'industrial_titan' ? '#a855f7' : '#facc15'
               });
             }
+          }
+          // Spawn kroco-kroco (boss minions)
+          state.bossMinionTimer = (state.bossMinionTimer !== undefined ? state.bossMinionTimer : 4.2) - dt;
+          if (state.bossMinionTimer <= 0) {
+            state.bossMinionTimer = Math.max(3.2, 4.8 - state.levelIndex * 0.35);
+            const minionPool = [lvl.mainEnemy, 'chicken', 'sawit', 'tikus', 'polusi', 'debt'];
+            const m1 = minionPool[Math.floor(Math.random() * minionPool.length)];
+            const m2 = minionPool[Math.floor(Math.random() * minionPool.length)];
+            spawnEnemy(m1, 90 + Math.random() * 140);
+            spawnEnemy(m2, H - 220 + Math.random() * 130);
           }
         }
         if (b.hp <= 0) {
