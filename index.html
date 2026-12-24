@@ -1468,6 +1468,21 @@
         pxRect(c, -24, -4, 8, 12, '#facc15');
         pxRect(c, -8, 2, 16, 6, '#f8fafc');
         pxRect(c, -6, 8, 12, 6, '#fde047');
+      } else if (e.type === 'rudal') {
+        // Fast homing missile sprite pointing left
+        const fl = 10 + Math.floor(Math.sin(t * 45 + e.seed) * 5);
+        pxRect(c, 18, -4, fl, 8, '#f97316');
+        pxRect(c, 18, -2, fl * 0.6, 4, '#fef08a');
+        // Fins
+        pxRect(c, 10, -13, 10, 6, '#dc2626');
+        pxRect(c, 10, 7, 10, 6, '#dc2626');
+        // Missile body
+        pxRect(c, -14, -7, 32, 14, '#e2e8f0');
+        pxRect(c, -10, -7, 24, 4, '#94a3b8');
+        pxRect(c, 0, -7, 6, 14, '#ef4444');
+        // Red nose cone
+        pxRect(c, -22, -5, 8, 10, '#ef4444');
+        pxRect(c, -26, -3, 4, 6, '#fef08a');
       }
       c.restore();
     }
@@ -1948,6 +1963,7 @@
         polusi:  { hp: 86, w: 44, h: 48, speed: 122, score: 185, fireRate: 1.45 },
         chicken: { hp: 30, w: 36, h: 32, speed: 215, score: 90,  fireRate: 2.2 },
         debt:    { hp: 108, w: 50, h: 48, speed: 128, score: 220, fireRate: 1.25 },
+        rudal:   { hp: 25,  w: 48, h: 20, speed: 460, score: 300, fireRate: 99 },
       };
       const sp = specs[type];
       const hpScale = state.coop ? 1.55 : 1.0;
@@ -2007,7 +2023,7 @@
       if (!type) {
         const roll = Math.random();
         if (roll < 0.18) type = 'ayam';
-        else if (roll < 0.32) type = 'kopi';
+        else if (roll < 0.30) type = 'kopi';
         else if (roll < 0.44) type = 'bensin';
         else if (roll < 0.56) type = 'radiasi'; // NEW: Paket Radiasi SubsidiGate
         else if (roll < 0.70) type = 'sebar';   // NEW: Paket Sebar Flash Sale
@@ -2305,6 +2321,10 @@
         if (!state.miniBossSpawned) {
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
+          if (Math.random() < 0.01) {
+            spawnEnemy('rudal');
+            addFloatText(W - 140, 120, 'RUDAL!', '#ef4444', 14);
+          }
           const pool = [lvl.mainEnemy, 'sawit', 'tikus', 'polusi', 'chicken', 'debt'];
           if (progress < 0.25) {
             // Fase 1 (Mudah): pemanasan
@@ -2393,6 +2413,15 @@
           } else {
             e.y += Math.sin(state.time * 2.4 + e.seed) * 65 * dt;
             e.y = Math.max(70, Math.min(H - 70, e.y));
+          }
+        } else if (e.type === 'rudal') {
+          e.x -= e.speed * dt;
+          const alivePlayers = state.players.filter(pl => !pl.down);
+          const target = alivePlayers.length ? alivePlayers[0] : null;
+          if (target) {
+            const dy = target.y - e.y;
+            const homingSpeed = 195;
+            e.y += Math.sign(dy) * Math.min(Math.abs(dy), homingSpeed * dt);
           }
         } else {
           e.x -= e.speed * dt;
@@ -2556,7 +2585,7 @@
                   addFloatText(pu.x, pu.y - 16, 'AYAM GORENG +30 HP', '#4ade80', 13);
                 }
               } else if (pu.type === 'kopi') {
-                p.kopiTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'KOPI! RAPID FIRE', '#fef08a', 13);
+                p.kopiTimer = 30.0; addFloatText(pu.x, pu.y - 16, 'KOPI! RAPID FIRE 30s', '#fef08a', 13);
               } else if (pu.type === 'bensin') {
                 p.bensinTimer = 7.0; addFloatText(pu.x, pu.y - 16, 'BENSIN! NGEBUT!', '#fb923c', 13);
               } else if (pu.type === 'cod') {
@@ -2764,6 +2793,9 @@
         } else if (p.sebarTimer > 0) {
           ctx.fillStyle = '#38bdf8'; ctx.font = '8px "Press Start 2P", monospace';
           ctx.fillText(`SEBAR:${p.sebarTimer.toFixed(1)}s`, 14, 48);
+        } else if (p.kopiTimer > 0) {
+          ctx.fillStyle = '#fef08a'; ctx.font = '8px "Press Start 2P", monospace';
+          ctx.fillText(`KOPI:${p.kopiTimer.toFixed(1)}s`, 14, 48);
         }
       } else {
         const p1 = state.players[0], p2 = state.players[1];
